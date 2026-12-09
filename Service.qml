@@ -138,8 +138,10 @@ Item {
       geocode(loc.name)
   }
 
+  // Looks a bare place name up on Open-Meteo. Only with Location sun times:
+  // Custom times need no location, so they never send anything.
   function geocode(query) {
-    if (hasLocation || geocodeProc.running || !query) return
+    if (customSun || hasLocation || geocodeProc.running || !query) return
     locationName = query
     geocodeProc.command = ["curl", "-fsS", "--max-time", "5", "--max-filesize", "65536",
       "https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(query) + "&count=1&language=en&format=json"]
@@ -199,7 +201,13 @@ Item {
   }
 
   // Back to the sun times computed from the location.
-  function useLocationSun() { update({ customSun: false }) }
+  function useLocationSun() {
+    update({ customSun: false })
+    if (!hasLocation) weatherFile.reload() // may need the lookup Custom skipped
+  }
+
+  // Switching to Custom drops a lookup already under way.
+  onCustomSunChanged: if (customSun) geocodeProc.running = false
 
   // Day (and manual) gamma; night gamma is kept at or below it.
   function setGamma(value) {
@@ -375,7 +383,7 @@ Item {
       waitForEnd: true
       onStreamFinished: {
         var loc = NightlightModel.parseGeocode(text)
-        if (loc) root.setLocation(loc.latitude, loc.longitude, loc.locationName)
+        if (loc && !root.customSun) root.setLocation(loc.latitude, loc.longitude, loc.locationName)
       }
     }
   }
