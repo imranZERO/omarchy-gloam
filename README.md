@@ -14,7 +14,7 @@ A night light for [Omarchy](https://omarchy.org) that follows the sun gently. Gl
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/imranZERO/gloam --enable
+omarchy plugin add https://github.com/imranZERO/omarchy-gloam --enable
 omarchy plugin disable omarchy.nightlight
 ```
 
