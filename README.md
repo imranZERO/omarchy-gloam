@@ -28,6 +28,24 @@ Update with `omarchy plugin update imranzero.gloam`.
 
 Gloam needs hyprsunset, gdbus and curl. All three ship with Omarchy.
 
+## Remove
+
+```bash
+omarchy plugin remove imranzero.gloam
+omarchy plugin enable omarchy.nightlight
+hyprctl hyprsunset identity && hyprctl hyprsunset gamma 100
+rm -f ~/.local/state/omarchy/settings/imranzero-gloam.json
+```
+
+These commands, in order:
+
+1. Unload Gloam and delete its folder.
+2. Turn Omarchy's built-in night light back on.
+3. Clear the tint and gamma Gloam left on the screen. hyprsunset keeps its last values after Gloam is gone.
+4. Delete Gloam's settings. Skip this step to keep them for a reinstall.
+
+If you commented out profiles in `hyprsunset.conf`, restore them as well.
+
 ## Use
 
 Left-click the bar icon to open the panel, and right-click it to switch Gloam on or off.
