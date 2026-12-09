@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "imranzero.gloam",
+  "name": "Gloam",
+  "version": "1.0.0",
+  "author": "imranZERO",
+  "license": "MIT",
+  "description": "Night light for hyprsunset with a gentle, adjustable schedule: night and day limits for color and gamma, one fade, location or custom sun times.",
+  "kinds": [
+    "service",
+    "bar-widget"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml",
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Gloam",
+    "description": "Night light: color temperature and gamma on an adjustable sunrise/sunset schedule",
+    "category": "Display",
+    "allowMultiple": false,
+    "defaultSection": "center"
+  },
+  "homepage": "https://github.com/imranZERO/gloam"
+}
