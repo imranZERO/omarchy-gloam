@@ -38,6 +38,8 @@ Item {
   property var latitude: null
   property var longitude: null
   property string locationName: ""
+  property bool autoLocation: false
+  property string pinnedName: ""
 
   property bool settingsLoaded: false
   property var sunriseMinutes: null
@@ -113,7 +115,6 @@ Item {
     for (var i = 0; i < persistedKeys.length; i++) root[persistedKeys[i]] = state[persistedKeys[i]]
     settingsLoaded = true
     tick(true)
-    weatherFile.reload()
   }
 
   // Change settings, save them, and bring the screen in line.
@@ -128,21 +129,26 @@ Item {
   }
 
   function adoptWeatherLocation(raw) {
+    autoLocation = false
+    detectProc.running = false
+    locationRefresh.stop()
     var loc = NightlightModel.parseWeatherLocation(raw)
-    if (NightlightModel.hasCoordinates(loc.latitude, loc.longitude)) {
+    var hasPin = NightlightModel.hasCoordinates(loc.latitude, loc.longitude)
+    pinnedName = hasPin ? "" : loc.name
+    if (hasPin) {
       // weather.json is rewritten on every forecast refresh; save only a real move.
       if (loc.latitude !== latitude || loc.longitude !== longitude || (loc.name && loc.name !== locationName))
         setLocation(loc.latitude, loc.longitude, loc.name)
     }
-    else if (!hasLocation && loc.name)
+    else if (loc.name && (!hasLocation || loc.name !== locationName))
       geocode(loc.name)
   }
 
   // Looks a bare place name up on Open-Meteo. Only with Location sun times:
   // Custom times need no location, so they never send anything.
   function geocode(query) {
-    if (customSun || hasLocation || geocodeProc.running || !query) return
-    locationName = query
+    if (customSun || geocodeProc.running || !query) return
+    geocodeProc.query = query
     geocodeProc.command = ["curl", "-fsS", "--max-time", "5", "--max-filesize", "65536",
       "https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(query) + "&count=1&language=en&format=json"]
     geocodeProc.running = true
@@ -203,11 +209,15 @@ Item {
   // Back to the sun times computed from the location.
   function useLocationSun() {
     update({ customSun: false })
-    if (!hasLocation) weatherFile.reload() // may need the lookup Custom skipped
+    weatherFile.reload() // may need the lookup Custom skipped
   }
 
   // Switching to Custom drops a lookup already under way.
-  onCustomSunChanged: if (customSun) geocodeProc.running = false
+  onCustomSunChanged: if (customSun) {
+    geocodeProc.running = false
+    detectProc.running = false
+    locationRefresh.stop()
+  }
 
   // Day (and manual) gamma; night gamma is kept at or below it.
   function setGamma(value) {
@@ -369,21 +379,56 @@ Item {
 
   FileView {
     id: weatherFile
-    path: root.weatherPath
+    path: root.settingsLoaded ? root.weatherPath : ""
     watchChanges: true
     printErrors: false
-    preload: false
     onFileChanged: reload()
     onLoaded: root.adoptWeatherLocation(text())
+    // Omarchy keeps IP detection in memory when no place is pinned.
+    onLoadFailed: error => {
+      root.pinnedName = ""
+      root.autoLocation = error === FileViewError.FileNotFound
+      if (root.autoLocation && !root.customSun) {
+        geocodeProc.running = false
+        detectProc.running = true
+      }
+    }
+  }
+
+  Timer {
+    id: locationRefresh
+    onTriggered: weatherFile.reload()
+  }
+
+  Process {
+    id: detectProc
+    command: ["curl", "-fsS", "--max-time", "4", "--max-filesize", "65536", "https://geo.omarchy.org/"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        if (!root.autoLocation || root.customSun) return
+        var loc = NightlightModel.parseWeatherLocation(text)
+        var valid = NightlightModel.hasCoordinates(loc.latitude, loc.longitude)
+          && Math.abs(loc.latitude) <= 90 && Math.abs(loc.longitude) <= 180
+        if (valid && (loc.latitude !== root.latitude || loc.longitude !== root.longitude || loc.name !== root.locationName))
+          root.setLocation(loc.latitude, loc.longitude, loc.name)
+        // Keep the last good coordinates while offline.
+        locationRefresh.interval = (valid ? 60 : 5) * 60000
+        locationRefresh.restart()
+      }
+    }
   }
 
   Process {
     id: geocodeProc
+    property string query: ""
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
         var loc = NightlightModel.parseGeocode(text)
-        if (loc && !root.customSun) root.setLocation(loc.latitude, loc.longitude, loc.locationName)
+        if (root.customSun || root.autoLocation || !root.pinnedName) return
+        if (root.pinnedName !== geocodeProc.query) root.geocode(root.pinnedName)
+        else if (loc) root.setLocation(loc.latitude, loc.longitude, root.pinnedName)
       }
     }
   }

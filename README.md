@@ -64,9 +64,12 @@ Left-click the bar icon to open the panel, and right-click it to switch Gloam on
 
 ## Location and network
 
-Gloam reads your location from the Omarchy weather widget's file (`~/.local/state/omarchy/settings/weather.json`).
+With **Location** sun times, Gloam follows Omarchy's weather settings (`~/.local/state/omarchy/settings/weather.json`).
 
-That file sometimes holds only a place name. In that case Gloam sends the name, and nothing else, to the [Open-Meteo geocoding API](https://open-meteo.com/en/docs/geocoding-api) once to look up its coordinates. Gloam makes no other network requests. To avoid that request entirely, choose **Custom** sun times.
+- A pinned place with coordinates needs no network request. For a place name alone, Gloam sends the name to [Open-Meteo](https://open-meteo.com/en/docs/geocoding-api) and saves the coordinates.
+- When the file is missing, Gloam asks [Omarchy](https://geo.omarchy.org/) for an approximate location based on your public IP address. It checks at startup and hourly, keeps the last known coordinates while offline, and retries after five minutes if the lookup fails.
+
+Choose **Custom** sun times to skip both lookups.
 
 Settings are saved in `~/.local/state/omarchy/settings/imranzero-gloam.json`.
 
