@@ -17,7 +17,7 @@ Item {
   readonly property var persistedKeys: [
     "active", "mode", "manualTemperature", "dayTemperature", "nightTemperature",
     "fadeMinutes", "eveningOffset", "customSun", "customSunrise", "customSunset",
-    "gamma", "nightGamma", "pauseUntil", "latitude", "longitude", "locationName"
+    "gamma", "nightGamma", "manualGamma", "pauseUntil", "latitude", "longitude", "locationName"
   ]
 
   // Master switch: when false nothing is applied (hyprsunset identity, gamma 100).
@@ -34,6 +34,7 @@ Item {
   property int customSunset: NightlightModel.DEFAULT_CUSTOM_SUNSET
   property int gamma: NightlightModel.DEFAULT_GAMMA
   property int nightGamma: NightlightModel.DEFAULT_NIGHT_GAMMA
+  property int manualGamma: NightlightModel.DEFAULT_MANUAL_GAMMA
   property var pauseUntil: null
   property var latitude: null
   property var longitude: null
@@ -209,7 +210,12 @@ Item {
   // Switching to Custom drops a lookup already under way.
   onCustomSunChanged: if (customSun) geocodeProc.running = false
 
-  // Day (and manual) gamma; night gamma is kept at or below it.
+  // Manual mode's gamma, separate from the auto limits.
+  function setManualGamma(value) {
+    update({ manualGamma: NightlightModel.clampGamma(value, manualGamma) })
+  }
+
+  // Auto's day gamma; night gamma is kept at or below it.
   function setGamma(value) {
     var day = NightlightModel.clampGamma(value, gamma)
     update({ gamma: day, nightGamma: Math.min(nightGamma, day) })
@@ -453,5 +459,6 @@ Item {
 
     function setGamma(value: string): string { root.setGamma(Number(value)); return String(root.gamma) }
     function setNightGamma(value: string): string { root.setGammaRange(Number(value), root.gamma); return String(root.nightGamma) }
+    function setManualGamma(value: string): string { root.setManualGamma(Number(value)); return String(root.manualGamma) }
   }
 }

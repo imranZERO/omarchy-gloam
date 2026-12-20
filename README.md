@@ -89,6 +89,7 @@ omarchy-shell nightlight setSunset "6:45 pm"
 omarchy-shell nightlight sunFromLocation     # back to your location's times
 omarchy-shell nightlight pause 3600          # seconds, "sunrise" or "clear"
 omarchy-shell nightlight setTemperature 4200 # manual mode
+omarchy-shell nightlight setManualGamma 80   # manual mode's own gamma
 omarchy-shell imranzero.gloam toggle         # open or close the panel
 ```
 

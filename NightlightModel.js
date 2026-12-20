@@ -31,6 +31,7 @@ var MIN_GAMMA = 20
 var MAX_GAMMA = 100
 var DEFAULT_GAMMA = 100
 var DEFAULT_NIGHT_GAMMA = 100
+var DEFAULT_MANUAL_GAMMA = 100
 
 // Labels come from i18n: preset.<value>, fade.<value>, offset.<value>.
 var PRESETS = [
@@ -175,6 +176,7 @@ function defaultState() {
     customSunset: DEFAULT_CUSTOM_SUNSET,
     gamma: DEFAULT_GAMMA,
     nightGamma: DEFAULT_NIGHT_GAMMA,
+    manualGamma: DEFAULT_MANUAL_GAMMA,
     pauseUntil: null,
     latitude: null,
     longitude: null,
@@ -224,6 +226,8 @@ function parseState(raw) {
   var dim = Number(parsed.nightDim)
   var migrated = isFinite(dim) && dim > 0 ? Math.round(state.gamma * (1 - dim / 100)) : state.gamma
   state.nightGamma = clampGamma(parsed.nightGamma, clampGamma(migrated, state.gamma))
+  // Older files shared `gamma` between manual mode and the day limit.
+  state.manualGamma = clampGamma(parsed.manualGamma, state.gamma)
 
   var pause = parseFiniteNumber(parsed.pauseUntil)
   state.pauseUntil = pause !== null && pause > 0 ? Math.round(pause) : null
@@ -248,6 +252,7 @@ function serializeState(state) {
     customSunset: clampDayMinute(s.customSunset, DEFAULT_CUSTOM_SUNSET),
     gamma: clampGamma(s.gamma, DEFAULT_GAMMA),
     nightGamma: clampGamma(s.nightGamma, DEFAULT_NIGHT_GAMMA),
+    manualGamma: clampGamma(s.manualGamma, DEFAULT_MANUAL_GAMMA),
     pauseUntil: parseFiniteNumber(s.pauseUntil),
     latitude: parseFiniteNumber(s.latitude),
     longitude: parseFiniteNumber(s.longitude),
@@ -400,13 +405,14 @@ function scheduledTemperature(opts) {
   return mixKelvin(day, night, nightFactor(opts))
 }
 
-// Gamma (hyprsunset software brightness). `gamma` is the day value, also used
-// in manual mode and while paused; in auto mode it moves to `nightGamma` at
-// night on the same curve as the temperature.
+// Gamma (hyprsunset software brightness). Manual mode has its own
+// `manualGamma`. In auto, `gamma` is the day value (also held while paused)
+// and it moves to `nightGamma` at night on the same curve as the temperature.
 function targetGamma(opts) {
   if (opts.active === false) return MAX_GAMMA
+  if (opts.mode === "manual") return clampGamma(opts.manualGamma, DEFAULT_MANUAL_GAMMA)
   var day = clampGamma(opts.gamma, DEFAULT_GAMMA)
-  if (opts.mode === "manual" || pauseActive(opts.pauseUntil, opts.nowMs)) return day
+  if (pauseActive(opts.pauseUntil, opts.nowMs)) return day
   var night = Math.min(day, clampGamma(opts.nightGamma, DEFAULT_NIGHT_GAMMA))
   return Math.round(day + (night - day) * nightFactor(opts))
 }

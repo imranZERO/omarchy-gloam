@@ -29,6 +29,7 @@ Panel {
   readonly property int gammaValue: svc ? svc.gamma : NightlightModel.DEFAULT_GAMMA
   readonly property int appliedGamma: svc ? svc.appliedGamma : -1
   readonly property int nightGammaValue: svc ? svc.nightGamma : NightlightModel.DEFAULT_NIGHT_GAMMA
+  readonly property int manualGammaValue: svc ? svc.manualGamma : NightlightModel.DEFAULT_MANUAL_GAMMA
 
   readonly property var modeOptions: [
     { value: "auto", label: strings.t("mode.auto") },
@@ -149,7 +150,7 @@ Panel {
     if (dx === 0 || !svc) return
     switch (focusSection) {
     case "slider": svc.setManualTemperature(currentTemp + dx * 100); return
-    case "gamma": svc.setGamma(gammaValue + dx * 5); return
+    case "gamma": svc.setManualGamma(manualGammaValue + dx * 5); return
     case "gammaRange":
       if (selectedIndex === 1) svc.setGammaRange(nightGammaValue, gammaValue + dx * 5)
       else svc.setGammaRange(Math.min(nightGammaValue + dx * 5, gammaValue), gammaValue)
@@ -285,7 +286,7 @@ Panel {
 
               Readout {
                 ReadoutText { text: "󰃟"; color: root.dimFg; font.bold: false }
-                ReadoutText { text: (root.appliedGamma >= 0 ? root.appliedGamma : root.gammaValue) + "%" }
+                ReadoutText { text: (root.appliedGamma >= 0 ? root.appliedGamma : root.isAuto ? root.gammaValue : root.manualGammaValue) + "%" }
               }
             }
 
@@ -477,7 +478,7 @@ Panel {
               section: "gamma"
               boxed: true
               label: strings.t("gamma")
-              sub: root.gammaValue + "%"
+              sub: root.manualGammaValue + "%"
 
               PanelSlider {
                 bar: root.bar
@@ -486,8 +487,8 @@ Panel {
                 maximum: NightlightModel.MAX_GAMMA
                 step: 5
                 integer: true
-                value: root.gammaValue
-                onMoved: function(v) { if (root.svc) root.svc.setGamma(v) }
+                value: root.manualGammaValue
+                onMoved: function(v) { if (root.svc) root.svc.setManualGamma(v) }
               }
             }
           }
@@ -700,7 +701,7 @@ Panel {
             var s = NightlightModel.sampleAt(opts, (x / width) * 1440)
             var c = NightlightModel.kelvinToRgb(s.temperature)
             // Shade only by the night dimming, relative to the base brightness.
-            var g = Math.max(0.35, s.gamma / Math.max(1, opts.gamma))
+            var g = opts.mode === "manual" ? 1 : Math.max(0.35, s.gamma / Math.max(1, opts.gamma))
             ctx.fillStyle = Qt.rgba(c.r * g, c.g * g, c.b * g, 1)
             ctx.fillRect(x, 0, stepPx + 1, height)
           }
